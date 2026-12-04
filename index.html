@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petit défi du soir 🥵</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wine: #2a0a1f;
+    --night: #12050e;
+    --peach: #ffe3d3;
+    --red: #ff3b57;
+    --gold: #ffc247;
+    --muted: rgba(255, 227, 211, 0.7);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--peach);
+    background: radial-gradient(120% 90% at 50% 0%, var(--wine) 0%, var(--night) 100%);
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Fond animé qui apparaît au clic sur OUI */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(120deg, #ff3b57, #ff8a3d, #ffc247, #ff3b9a, #7a2cff, #ff3b57);
+    background-size: 400% 400%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    z-index: 0;
+  }
+  body.win::before {
+    opacity: 1;
+    animation: drift 8s ease-in-out infinite;
+  }
+  @keyframes drift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    width: min(560px, 100%);
+    text-align: center;
+  }
+
+  .kicker {
+    margin: 0 0 18px;
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--gold);
+  }
+
+  h1 {
+    margin: 0 0 14px;
+    font-size: clamp(1.9rem, 6.5vw, 3rem);
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .sub {
+    margin: 0 0 40px;
+    font-size: 1.1rem;
+    color: var(--muted);
+  }
+
+  .actions {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: 0;
+    border-radius: 18px;
+    padding: 16px 28px;
+    line-height: 1.15;
+    color: inherit;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
+  }
+
+  button .big {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+  button .small {
+    display: block;
+    margin-top: 4px;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  #yes {
+    background: var(--red);
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(255, 59, 87, 0.45);
+    transition: transform 0.2s ease, opacity 0.4s ease, box-shadow 0.2s ease;
+  }
+  #yes:hover { transform: scale(1.06); box-shadow: 0 14px 38px rgba(255, 59, 87, 0.6); }
+  #yes.gone { opacity: 0; transform: scale(0.4); pointer-events: none; }
+
+  #no {
+    background: rgba(255, 227, 211, 0.1);
+    border: 1px solid rgba(255, 227, 211, 0.3);
+    transition: left 0.28s cubic-bezier(.3, 1.4, .5, 1), top 0.28s cubic-bezier(.3, 1.4, .5, 1),
+                transform 0.28s ease, opacity 0.4s ease;
+    transform-origin: center;
+    touch-action: none;
+    z-index: 5;
+  }
+  #no.gone { opacity: 0; pointer-events: none; }
+  #spacer { display: none; }
+
+  .hint {
+    min-height: 1.6em;
+    margin: 32px 0 0;
+    font-size: 1rem;
+    color: var(--muted);
+  }
+
+  /* Écran de victoire */
+  #result {
+    display: none;
+  }
+  body.win #question { display: none; }
+  body.win #result { display: block; }
+
+  #result h2 {
+    margin: 0 0 16px;
+    font-size: clamp(2.2rem, 9vw, 4rem);
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    min-height: 1.1em;
+  }
+  #result p {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 500;
+    color: #fff;
+    opacity: 0;
+    transition: opacity 1s ease;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.8);
+  }
+  #result p.show { opacity: 1; }
+
+  #fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* Calque des smileys du canon : derrière le texte */
+  #fx2 {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Le canon à smileys */
+  .cannon {
+    position: fixed;
+    left: var(--x, 50%);
+    bottom: 0;
+    width: 120px;
+    height: 0;
+    margin-left: -60px;
+    z-index: 2;
+    pointer-events: none;
+    transform: translateY(160px);
+    opacity: 0;
+    transition: transform 0.9s cubic-bezier(.2, 1.3, .4, 1), opacity 0.4s ease;
+  }
+  .cannon.up { transform: translateY(0); opacity: 1; }
+  .cannon .barrel {
+    position: absolute;
+    left: 50%;
+    bottom: 28px;
+    width: 46px;
+    height: 90px;
+    margin-left: -23px;
+    transform-origin: 50% 100%;
+    border-radius: 10px 10px 4px 4px;
+    background: linear-gradient(90deg, #5a1230, #b8234a 45%, #5a1230);
+    border: 3px solid var(--gold);
+    border-bottom: 0;
+  }
+  .cannon .barrel::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    top: -6px;
+    height: 16px;
+    border-radius: 8px;
+    background: var(--gold);
+  }
+  .cannon .base {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 110px;
+    height: 56px;
+    margin-left: -55px;
+    border-radius: 110px 110px 0 0;
+    background: linear-gradient(180deg, #3a0c22, #1c0612);
+    border: 3px solid var(--gold);
+    border-bottom: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body.win::before { animation: none; }
+    .cannon { transition: none; }
+    #no { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <section id="question">
+    <p class="kicker">🥵 Petit défi du soir...</p>
+    <h1>Ça te dit de faire une bonne séance de cardio chez moi ce soir ?</h1>
+    <p class="sub">Promis, on ne compte pas les calories... 😇</p>
+
+    <div class="actions">
+      <button id="yes" type="button">
+        <span class="big">OUI !</span>
+        <span class="small">Je suis partant 🔥</span>
+      </button>
+      <span id="spacer"></span>
+      <button id="no" type="button">
+        <span class="big">NON</span>
+        <span class="small">Je suis fatigué 😴</span>
+      </button>
+    </div>
+
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </section>
+
+  <section id="result" aria-live="polite">
+    <h2 id="title"></h2>
+    <p id="after">À ce soir 😏</p>
+  </section>
+</main>
+
+<canvas id="fx2" aria-hidden="true"></canvas>
+<div class="cannon" style="--x:17%" aria-hidden="true">
+  <div class="barrel"></div>
+  <div class="base"></div>
+</div>
+<div class="cannon" style="--x:50%" aria-hidden="true">
+  <div class="barrel"></div>
+  <div class="base"></div>
+</div>
+<div class="cannon" style="--x:83%" aria-hidden="true">
+  <div class="barrel"></div>
+  <div class="base"></div>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+(function () {
+  var yes = document.getElementById("yes");
+  var no = document.getElementById("no");
+  var spacer = document.getElementById("spacer");
+  var hint = document.getElementById("hint");
+  var title = document.getElementById("title");
+  var after = document.getElementById("after");
+  var canvas = document.getElementById("fx");
+  var ctx = canvas.getContext("2d");
+  var canvas2 = document.getElementById("fx2");
+  var ctx2 = canvas2.getContext("2d");
+  var cannonEls = Array.prototype.slice.call(document.querySelectorAll(".cannon"));
+  var barrelEls = cannonEls.map(function (c) { return c.querySelector(".barrel"); });
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- Le bouton NON qui fuit ---------- */
+
+  var THRESHOLD = 110;      // distance (px) à partir de laquelle il s’échappe
+  var MIN_SCALE = 0.35;     // taille minimale
+  var SHRINK = 0.86;        // facteur de réduction à chaque esquive
+  var scale = 1;
+  var dodges = 0;
+  var floating = false;
+  var lastFlee = 0;
+  var done = false;
+
+  function floatNo() {
+    if (floating) return;
+    var r = no.getBoundingClientRect();
+    spacer.style.display = "inline-block";
+    spacer.style.width = r.width + "px";
+    spacer.style.height = r.height + "px";
+    no.style.position = "fixed";
+    no.style.left = r.left + "px";
+    no.style.top = r.top + "px";
+    no.style.margin = "0";
+    floating = true;
+  }
+
+  function flee(px, py) {
+    var now = Date.now();
+    if (now - lastFlee < 120) return;
+    lastFlee = now;
+
+    floatNo();
+
+    scale = Math.max(MIN_SCALE, scale * SHRINK);
+    dodges++;
+
+    var w = no.offsetWidth;
+    var h = no.offsetHeight;
+    var m = 12;
+    var maxX = window.innerWidth - w - m;
+    var maxY = window.innerHeight - h - m;
+    var yesRect = yes.getBoundingClientRect();
+
+    var best = null;
+    for (var i = 0; i < 40; i++) {
+      var x = m + Math.random() * Math.max(0, maxX - m);
+      var y = m + Math.random() * Math.max(0, maxY - m);
+      var cx = x + w / 2, cy = y + h / 2;
+      var farFromPointer = Math.hypot(cx - px, cy - py) > 220;
+      var overYes = x < yesRect.right + 20 && x + w > yesRect.left - 20 &&
+                    y < yesRect.bottom + 20 && y + h > yesRect.top - 20;
+      if (farFromPointer && !overYes) { best = { x: x, y: y }; break; }
+      if (!best) best = { x: x, y: y };
+    }
+
+    no.style.left = best.x + "px";
+    no.style.top = best.y + "px";
+    no.style.transform = "scale(" + scale + ")";
+
+  }
+
+  function nearNo(px, py) {
+    var r = no.getBoundingClientRect();
+    var cx = r.left + r.width / 2;
+    var cy = r.top + r.height / 2;
+    var reach = THRESHOLD + Math.max(r.width, r.height) / 2;
+    return Math.hypot(px - cx, py - cy) < reach;
+  }
+
+  window.addEventListener("pointermove", function (e) {
+    if (done) return;
+    if (nearNo(e.clientX, e.clientY)) flee(e.clientX, e.clientY);
+  });
+
+  // Mobile : le doigt touche le bouton, il s’enfuit avant le clic
+  no.addEventListener("pointerdown", function (e) {
+    if (done) return;
+    e.preventDefault();
+    lastFlee = 0;
+    flee(e.clientX, e.clientY);
+  });
+
+  no.addEventListener("click", function (e) {
+    if (done) return;
+    if (e.detail > 0) {            // clic souris ou toucher : il fuit
+      lastFlee = 0;
+      flee(e.clientX, e.clientY);
+      return;
+    }
+    // Clavier (Tab + Entrée) : la porte de sortie reste ouverte
+    hint.textContent = "Pas de souci, ce sera pour une prochaine fois 😊";
+  });
+
+  window.addEventListener("resize", function () {
+    if (!floating || done) return;
+    var r = no.getBoundingClientRect();
+    if (r.right > window.innerWidth || r.bottom > window.innerHeight) {
+      no.style.left = Math.max(12, window.innerWidth - no.offsetWidth - 12) + "px";
+      no.style.top = Math.max(12, window.innerHeight - no.offsetHeight - 12) + "px";
+    }
+  });
+
+  /* ---------- Le clic sur OUI ---------- */
+
+  var EMOJIS = [
+    "💪", "🏋️",          // musculation
+    "🏃", "🚴",           // cardio
+    "🥵", "💦",           // effort
+    "🏆", "🥇",           // performance
+    "🔥", "⚡",           // motivation
+    "🧘", "😎"            // récupération
+  ];
+  var COLORS = ["#ff3b57", "#ffc247", "#ffffff", "#ff8a3d", "#ff3b9a", "#7a2cff"];
+
+  var particles = [];
+  var rainUntil = 0;
+  var running = false;
+
+  function resizeCanvas() {
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas2.width = window.innerWidth * dpr;
+    canvas2.height = window.innerHeight * dpr;
+    ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function spawn(x, y, vx, vy) {
+    var isEmoji = Math.random() < 0.6;
+    particles.push({
+      x: x, y: y, vx: vx, vy: vy,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.3,
+      size: isEmoji ? 22 + Math.random() * 26 : 6 + Math.random() * 8,
+      emoji: isEmoji ? EMOJIS[Math.floor(Math.random() * EMOJIS.length)] : null,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      life: 1
+    });
+  }
+
+  function burst(count) {
+    var cx = window.innerWidth / 2;
+    var cy = window.innerHeight * 0.45;
+    for (var i = 0; i < count; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var s = 6 + Math.random() * 14;
+      spawn(cx, cy, Math.cos(a) * s, Math.sin(a) * s - 5);
+    }
+  }
+
+  function step() {
+    var now = Date.now();
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    if (now < rainUntil && !reduceMotion) {
+      for (var k = 0; k < 2; k++) {
+        spawn(Math.random() * window.innerWidth, -30, (Math.random() - 0.5) * 2, 2 + Math.random() * 3);
+      }
+    }
+
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.vy += 0.28;
+      p.vx *= 0.992;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      if (p.y > window.innerHeight * 0.7) p.life -= 0.02;
+      if (p.life <= 0 || p.y > window.innerHeight + 60) { particles.splice(i, 1); continue; }
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      if (p.emoji) {
+        ctx.font = p.size + "px serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(p.emoji, 0, 0);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      }
+      ctx.restore();
+    }
+
+    if (particles.length > 0 || now < rainUntil) {
+      requestAnimationFrame(step);
+    } else {
+      running = false;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      startCannon();
+    }
+  }
+
+  /* ---------- Les 3 canons et la neige d’emojis ---------- */
+
+  var CANNONS = [
+    { x: 0.17, center: 18,  amp: 22, speed: 0.00062, phase: 0 },
+    { x: 0.50, center: 0,   amp: 34, speed: 0.00050, phase: 2.1 },
+    { x: 0.83, center: -18, amp: 22, speed: 0.00058, phase: 4.2 }
+  ];
+  var BARREL_LEN = 90;
+  var PIVOT_FROM_BOTTOM = 28;
+  var SHOT_EVERY = reduceMotion ? 120 : 16;   // ms entre deux tirs, par canon
+  var PER_SHOT = reduceMotion ? 1 : 2;        // smileys à chaque tir
+  var MAX_FLYING = reduceMotion ? 60 : 600;   // emojis en vol en même temps
+  var COL_W = 12;                             // largeur d’une colonne du tas
+  var GRAVITY = 0.25;
+  var FILL_TARGET = 0.5;                      // le tas s’arrête au milieu de l’écran
+
+  var cannonStarted = false;
+  var looping = false;
+  var full = false;
+  var shots = [];
+  var recoils = [0, 0, 0];
+  var lastShots = [0, 0, 0];
+  var heights = [];
+  var lastCheck = 0;
+
+  // Calque hors écran où les emojis posés sont dessinés une fois pour toutes
+  var pile = document.createElement("canvas");
+  var pctx = pile.getContext("2d");
+
+  function resetPile() {
+    var dpr = window.devicePixelRatio || 1;
+    pile.width = window.innerWidth * dpr;
+    pile.height = window.innerHeight * dpr;
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    heights = [];
+    for (var i = 0; i < Math.ceil(window.innerWidth / COL_W) + 2; i++) heights.push(0);
+    full = false;
+  }
+
+  function startCannon() {
+    if (cannonStarted) return;
+    cannonStarted = true;
+    resetPile();
+    cannonEls.forEach(function (el, i) {
+      setTimeout(function () { el.classList.add("up"); }, i * 250);
+    });
+    setTimeout(ensureLoop, 900);
+  }
+
+  function ensureLoop() {
+    if (looping) return;
+    looping = true;
+    requestAnimationFrame(cannonLoop);
+  }
+
+  window.addEventListener("resize", function () {
+    if (!cannonStarted) return;
+    resetPile();
+    ensureLoop();
+  });
+
+  function land(p, h) {
+    var col = Math.max(0, Math.min(heights.length - 1, Math.floor(p.x / COL_W)));
+    // Comme la neige : il glisse vers l’endroit le plus bas à côté
+    var from = Math.max(0, col - 8);
+    var to = Math.min(heights.length - 1, col + 8);
+    for (var n = from; n <= to; n++) if (heights[n] < heights[col]) col = n;
+    if (heights[col] >= h * FILL_TARGET - p.size * 0.5) return;   // plein ici
+
+    var restY = h - heights[col] - p.size * 0.35;
+    pctx.save();
+    pctx.globalAlpha = 0.85;
+    pctx.translate((col + 0.5) * COL_W, restY);
+    pctx.rotate((Math.random() - 0.5) * 0.8);
+    pctx.font = p.size + "px serif";
+    pctx.textAlign = "center";
+    pctx.textBaseline = "middle";
+    pctx.fillText(p.emoji, 0, 0);
+    pctx.restore();
+
+    // Le tas monte, en dôme, comme de la neige qui s’entasse
+    var top = heights[col] + p.size * 0.45;
+    var r = Math.ceil(p.size / 2 / COL_W);
+    for (var k = -r; k <= r; k++) {
+      var c = col + k;
+      if (c < 0 || c >= heights.length) continue;
+      var t = top - Math.abs(k) * COL_W * 0.5;
+      t = Math.min(t, h * FILL_TARGET);
+      if (t > heights[c]) heights[c] = t;
+    }
+  }
+
+  function cannonLoop(t) {
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var baseSize = Math.max(26, Math.min(60, Math.sqrt(w * h) / 22));
+
+    // Tir des 3 canons
+    for (var i = 0; i < CANNONS.length; i++) {
+      var cfg = CANNONS[i];
+      var angle = cfg.center + (reduceMotion ? 0 : Math.sin(t * cfg.speed + cfg.phase) * cfg.amp);
+      recoils[i] = Math.max(0, recoils[i] - 0.8);
+      barrelEls[i].style.transform = "rotate(" + angle + "deg) translateY(" + recoils[i] + "px)";
+
+      if (!full && t - lastShots[i] >= SHOT_EVERY - 2 && shots.length < MAX_FLYING) {
+        lastShots[i] = t;
+        recoils[i] = 8;
+        for (var n = 0; n < PER_SHOT; n++) {
+          var rad = (angle + (Math.random() - 0.5) * 14) * Math.PI / 180;
+          var speed = Math.sqrt(2 * GRAVITY * h * (0.55 + Math.random() * 0.4));
+          shots.push({
+            x: w * cfg.x + Math.sin(rad) * BARREL_LEN,
+            y: h - PIVOT_FROM_BOTTOM - Math.cos(rad) * BARREL_LEN,
+            vx: Math.sin(rad) * speed,
+            vy: -Math.cos(rad) * speed,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.2,
+            size: baseSize * (0.7 + Math.random() * 0.6),
+            emoji: EMOJIS[Math.floor(Math.random() * EMOJIS.length)]
+          });
+        }
+      }
+    }
+
+    // Vol des emojis, puis atterrissage sur le tas
+    ctx2.clearRect(0, 0, w, h);
+    ctx2.drawImage(pile, 0, 0, w, h);
+
+    for (var j = shots.length - 1; j >= 0; j--) {
+      var p = shots[j];
+      p.vy += GRAVITY;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+
+      if (p.x < -60 || p.x > w + 60 || p.y > h + 60) { shots.splice(j, 1); continue; }
+
+      if (p.vy > 0) {
+        var col = Math.max(0, Math.min(heights.length - 1, Math.floor(p.x / COL_W)));
+        if (p.y + p.size * 0.35 >= h - heights[col]) {
+          land(p, h);
+          shots.splice(j, 1);
+          continue;
+        }
+      }
+
+      ctx2.save();
+      ctx2.globalAlpha = 0.85;
+      ctx2.translate(p.x, p.y);
+      ctx2.rotate(p.rot);
+      ctx2.font = p.size + "px serif";
+      ctx2.textAlign = "center";
+      ctx2.textBaseline = "middle";
+      ctx2.fillText(p.emoji, 0, 0);
+      ctx2.restore();
+    }
+
+    // L’écran est-il assez rempli ? (on vérifie deux fois par seconde)
+    if (!full && t - lastCheck > 500) {
+      lastCheck = t;
+      var sum = 0;
+      for (var m = 0; m < heights.length; m++) sum += heights[m];
+      if (sum / heights.length >= h * FILL_TARGET * 0.92) full = true;
+    }
+
+    if (full && shots.length === 0) {
+      looping = false;     // tout est posé : on arrête la boucle
+      return;
+    }
+    requestAnimationFrame(cannonLoop);
+  }
+
+  function typeTitle(text) {
+    var chars = Array.from(text);
+    var i = 0;
+    title.setAttribute("aria-label", text);
+    title.textContent = "";
+    var timer = setInterval(function () {
+      i++;
+      title.textContent = chars.slice(0, i).join("");
+      if (i >= chars.length) {
+        clearInterval(timer);
+        setTimeout(function () { after.classList.add("show"); }, 400);
+      }
+    }, 90);
+  }
+
+  yes.addEventListener("click", function () {
+    if (done) return;
+    done = true;
+
+    yes.classList.add("gone");
+    no.classList.add("gone");
+
+    setTimeout(function () {
+      document.body.classList.add("win");
+      typeTitle("🔥 C’EST PARTIIII ! 🔥");
+
+      burst(reduceMotion ? 30 : 110);
+      rainUntil = Date.now() + (reduceMotion ? 0 : 4500);
+      if (!running) { running = true; requestAnimationFrame(step); }
+
+      if (!reduceMotion) {
+        setTimeout(function () { burst(70); }, 900);
+        setTimeout(function () { burst(70); }, 1800);
+      }
+    }, 350);
+  });
+})();
+</script>
+</body>
+</html>
