@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petit défi du soir 🥵</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wine: #2a0a1f; --night: #12050e; --peach: #ffe3d3;
+    --red: #ff3b57; --gold: #ffc247; --muted: rgba(255, 227, 211, 0.7);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+
+  body {
+    font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--peach);
+    background: radial-gradient(120% 90% at 50% 0%, var(--wine) 0%, var(--night) 100%);
+    display: grid; place-items: center;
+    padding: 24px; overflow: hidden; position: relative;
+  }
+
+  /* ---------- Fond : halos + couches de victoire + grain ---------- */
+  .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .halo { position: absolute; border-radius: 50%; will-change: transform; }
+  .h1 { width: 60vmax; height: 60vmax; left: -20vmax; top: -25vmax;
+        background: radial-gradient(closest-side, rgba(255, 59, 87, .30), transparent);
+        animation: float1 18s ease-in-out infinite alternate; }
+  .h2 { width: 55vmax; height: 55vmax; right: -20vmax; bottom: -25vmax;
+        background: radial-gradient(closest-side, rgba(122, 44, 255, .28), transparent);
+        animation: float2 23s ease-in-out infinite alternate; }
+  .h3 { width: 40vmax; height: 40vmax; left: 30vw; top: 35vh;
+        background: radial-gradient(closest-side, rgba(255, 194, 71, .14), transparent);
+        animation: float1 29s ease-in-out infinite alternate-reverse; }
+  @keyframes float1 { to { transform: translate3d(8vmax, 6vmax, 0) scale(1.1); } }
+  @keyframes float2 { to { transform: translate3d(-9vmax, -5vmax, 0) scale(1.15); } }
+
+  .win-a, .win-b {
+    position: absolute; top: 0; left: 0; width: 200%; height: 100%;
+    opacity: 0; will-change: transform, opacity;
+  }
+  .win-a { transition: opacity 1.2s ease;
+           background: linear-gradient(90deg, #ff3b57, #ff8a3d, #ffc247, #ff3b9a, #7a2cff,
+                                              #ff3b57, #ff8a3d, #ffc247, #ff3b9a, #7a2cff, #ff3b57); }
+  .win-b { transition: opacity 4s ease;     /* le fond évolue vers des tons plus froids */
+           background: linear-gradient(90deg, #7a2cff, #ff3b9a, #ff3b57, #ff8a3d, #b01e6e,
+                                              #7a2cff, #ff3b9a, #ff3b57, #ff8a3d, #b01e6e, #7a2cff); }
+  body.win .win-a { opacity: 1; animation: drift 10s linear infinite; }
+  body.win2 .win-b { opacity: 1; animation: drift 14s linear infinite reverse; }
+  @keyframes drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+
+  .grain {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  main { position: relative; z-index: 1; width: min(560px, 100%); text-align: center; }
+  body.win main { width: min(900px, 100%); }
+
+  .kicker { margin: 0 0 18px; font-size: 1.1rem; font-weight: 500; color: var(--gold); }
+  h1 { margin: 0 0 14px; font-size: clamp(1.9rem, 6.5vw, 3rem); line-height: 1.12;
+       font-weight: 800; letter-spacing: -0.02em; }
+  .sub { margin: 0 0 40px; font-size: 1.1rem; color: var(--muted); }
+  .actions { display: flex; gap: 18px; justify-content: center; align-items: center; flex-wrap: wrap; }
+
+  /* ---------- Boutons ---------- */
+  button {
+    font-family: inherit; cursor: pointer; border: 0; border-radius: 18px;
+    padding: 16px 28px; line-height: 1.15; color: inherit;
+  }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  button .big { display: block; font-size: 1.5rem; font-weight: 800; }
+  button .small { display: block; margin-top: 4px; font-size: 1rem; font-weight: 500; }
+
+  #yes {
+    position: relative; overflow: hidden;
+    background: linear-gradient(180deg, #ff5a72, var(--red));
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(255, 59, 87, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
+    transition: transform .18s cubic-bezier(.3, 1.5, .5, 1), box-shadow .18s ease;
+  }
+  #yes::after {                       /* reflet qui traverse le bouton au survol */
+    content: ""; position: absolute; top: 0; left: -70%; width: 40%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5), transparent);
+    transform: skewX(-20deg); transition: left .6s ease;
+  }
+  #yes:hover { transform: translateY(-3px) scale(1.06); box-shadow: 0 16px 40px rgba(255, 59, 87, .65), inset 0 1px 0 rgba(255, 255, 255, .35); }
+  #yes:hover::after { left: 130%; }
+  #yes:active { transform: translateY(1px) scale(.95); box-shadow: 0 4px 14px rgba(255, 59, 87, .5); transition-duration: .06s; }
+  #yes.pop { animation: pop .35s ease-in forwards; pointer-events: none; }
+  @keyframes pop {
+    0%   { transform: scale(1); opacity: 1; }
+    35%  { transform: scale(1.22); opacity: 1; }
+    100% { transform: scale(.3); opacity: 0; }
+  }
+
+  #no {
+    background: rgba(255, 227, 211, .1);
+    border: 1px solid rgba(255, 227, 211, .3);
+    transition: left .28s cubic-bezier(.3, 1.4, .5, 1), top .28s cubic-bezier(.3, 1.4, .5, 1),
+                transform .28s ease, opacity .4s ease, background .2s ease;
+    transform-origin: center; touch-action: none; z-index: 5;
+  }
+  #no:hover { background: rgba(255, 227, 211, .18); }
+  #no.gone { opacity: 0; pointer-events: none; }
+  #spacer { display: none; }
+
+  .hint { min-height: 1.6em; margin: 32px 0 0; font-size: 1rem; color: var(--muted); }
+
+  /* ---------- Écran de victoire ---------- */
+  #result { display: none; }
+  body.win #question { display: none; }
+  body.win #result { display: block; }
+
+  #result h2 {
+    margin: 0 0 16px; font-size: clamp(1.1rem, 5vw, 2.8rem);
+    white-space: nowrap; line-height: 1.05; font-weight: 800; letter-spacing: -0.01em;
+    color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, .35); min-height: 1.1em;
+  }
+  #result p {
+    margin: 0; font-size: 1.3rem; font-weight: 500; color: #fff;
+    opacity: 0; transition: opacity 1s ease;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 14px rgba(0, 0, 0, .8);
+  }
+  #result p.show { opacity: 1; }
+
+  #restart {
+    margin-top: 26px; padding: 10px 22px; font-size: 1rem; font-weight: 500;
+    background: rgba(0, 0, 0, .35); color: #fff; border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: 999px; backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 1s ease, transform .15s ease, background .2s ease;
+  }
+  #restart.show { opacity: 1; pointer-events: auto; }
+  #restart:hover { background: rgba(0, 0, 0, .55); transform: translateY(-2px); }
+  #restart:active { transform: scale(.95); }
+
+  /* Flash de l'explosion centrale */
+  .flash {
+    position: fixed; left: 50%; top: 45%; width: 60px; height: 60px; margin: -30px;
+    border-radius: 50%; z-index: 3; pointer-events: none; opacity: 0;
+    background: radial-gradient(closest-side, #fff, rgba(255, 226, 160, .7) 45%, transparent);
+  }
+  .flash.go { animation: flash .9s ease-out; }
+  @keyframes flash { 0% { opacity: 1; transform: scale(.5); } 100% { opacity: 0; transform: scale(34); } }
+
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+  #fx2, #pile { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+  /* Canons */
+  .cannon {
+    position: fixed; left: var(--x, 50%); bottom: 0; width: 120px; height: 0; margin-left: -60px;
+    z-index: 2; pointer-events: none; transform: translateY(160px); opacity: 0;
+    transition: transform .9s cubic-bezier(.2, 1.3, .4, 1), opacity .4s ease;
+  }
+  .cannon.up { transform: translateY(0); opacity: 1; }
+  .cannon .barrel {
+    position: absolute; left: 50%; bottom: 28px; width: 46px; height: 90px; margin-left: -23px;
+    transform-origin: 50% 100%; border-radius: 10px 10px 4px 4px;
+    background: linear-gradient(90deg, #5a1230, #b8234a 45%, #5a1230);
+    border: 3px solid var(--gold); border-bottom: 0;
+  }
+  .cannon .barrel::before {
+    content: ""; position: absolute; left: -8px; right: -8px; top: -6px; height: 16px;
+    border-radius: 8px; background: var(--gold);
+  }
+  .cannon .base {
+    position: absolute; left: 50%; bottom: 0; width: 110px; height: 56px; margin-left: -55px;
+    border-radius: 110px 110px 0 0; background: linear-gradient(180deg, #3a0c22, #1c0612);
+    border: 3px solid var(--gold); border-bottom: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .halo, body.win .win-a, body.win2 .win-b { animation: none; }
+    .cannon, #no, #yes, #restart { transition: none; }
+    .flash.go { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <i class="halo h1"></i><i class="halo h2"></i><i class="halo h3"></i>
+  <i class="win-a"></i><i class="win-b"></i>
+</div>
+<div class="grain" aria-hidden="true"></div>
+
+<main>
+  <section id="question">
+    <p class="kicker">🥵 Petit défi du soir...</p>
+    <h1>Ça te dit de faire une bonne séance de cardio chez moi ce soir ?</h1>
+    <p class="sub">Promis, on ne compte pas les calories... 😇</p>
+
+    <div class="actions">
+      <button id="yes" type="button">
+        <span class="big">OUI !</span>
+        <span class="small">Je suis partant 🔥</span>
+      </button>
+      <span id="spacer"></span>
+      <button id="no" type="button">
+        <span class="big">NON</span>
+        <span class="small">Je suis fatigué 😴</span>
+      </button>
+    </div>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </section>
+
+  <section id="result" aria-live="polite">
+    <h2 id="title"></h2>
+    <p id="after">À ce soir 😏</p>
+    <button id="restart" type="button">↺ Recommencer</button>
+  </section>
+</main>
+
+<canvas id="pile" aria-hidden="true"></canvas>
+<canvas id="fx2" aria-hidden="true"></canvas>
+<div class="cannon" style="--x:17%" aria-hidden="true"><div class="barrel"></div><div class="base"></div></div>
+<div class="cannon" style="--x:50%" aria-hidden="true"><div class="barrel"></div><div class="base"></div></div>
+<div class="cannon" style="--x:83%" aria-hidden="true"><div class="barrel"></div><div class="base"></div></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var yes = $("yes"), no = $("no"), spacer = $("spacer"), hint = $("hint");
+  var title = $("title"), after = $("after"), restart = $("restart"), flash = $("flash");
+  var canvas = $("fx"), ctx = canvas.getContext("2d");
+  var canvas2 = $("fx2"), ctx2 = canvas2.getContext("2d");
+  var pile = $("pile"), pctx = pile.getContext("2d");
+  var cannonEls = Array.prototype.slice.call(document.querySelectorAll(".cannon"));
+  var barrelEls = cannonEls.map(function (c) { return c.querySelector(".barrel"); });
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  /* ---------- Gestion centralisée des timers et des animations ---------- */
+  var timers = [], stepRaf = 0, cannonRaf = 0, resizeTimer = 0;
+  function later(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  /* ---------- Le bouton NON qui fuit ---------- */
+  var THRESHOLD = 110, MIN_SCALE = 0.35, SHRINK = 0.86;
+  var scale = 1, floating = false, lastFlee = 0, done = false;
+
+  function floatNo() {
+    if (floating) return;
+    no.style.transform = "none";                       // mesure sans l'échelle appliquée
+    var r = no.getBoundingClientRect();
+    spacer.style.cssText = "display:inline-block;width:" + r.width + "px;height:" + r.height + "px";
+    no.style.position = "fixed";
+    no.style.margin = "0";
+    no.style.left = Math.min(Math.max(0, r.left), window.innerWidth - r.width) + "px";
+    no.style.top = Math.min(Math.max(0, r.top), window.innerHeight - r.height) + "px";
+    void no.offsetWidth;                               // force le calcul avant la 1re animation
+    floating = true;
+  }
+
+  function flee(px, py) {
+    var now = Date.now();
+    if (now - lastFlee < 120) return;
+    lastFlee = now;
+    floatNo();
+    scale = Math.max(MIN_SCALE, scale * SHRINK);
+
+    var w = no.offsetWidth, h = no.offsetHeight, m = 12;
+    var maxX = window.innerWidth - w - m, maxY = window.innerHeight - h - m;
+    var yr = yes.getBoundingClientRect(), best = null;
+    for (var i = 0; i < 40; i++) {
+      var x = m + Math.random() * Math.max(0, maxX - m);
+      var y = m + Math.random() * Math.max(0, maxY - m);
+      var far = Math.hypot(x + w / 2 - px, y + h / 2 - py) > 220;
+      var overYes = x < yr.right + 20 && x + w > yr.left - 20 && y < yr.bottom + 20 && y + h > yr.top - 20;
+      if (far && !overYes) { best = { x: x, y: y }; break; }
+      if (!best) best = { x: x, y: y };
+    }
+    no.style.left = best.x + "px";
+    no.style.top = best.y + "px";
+    no.style.transform = "scale(" + scale + ")";
+  }
+
+  function nearNo(px, py) {
+    var r = no.getBoundingClientRect();
+    var reach = THRESHOLD + Math.max(r.width, r.height) / 2;
+    return Math.hypot(px - (r.left + r.width / 2), py - (r.top + r.height / 2)) < reach;
+  }
+
+  window.addEventListener("pointermove", function (e) {
+    if (!done && nearNo(e.clientX, e.clientY)) flee(e.clientX, e.clientY);
+  });
+  no.addEventListener("pointerdown", function (e) {
+    if (done) return;
+    e.preventDefault(); lastFlee = 0; flee(e.clientX, e.clientY);
+  });
+  no.addEventListener("click", function (e) {
+    if (done) return;
+    if (e.detail > 0) { lastFlee = 0; flee(e.clientX, e.clientY); return; }
+    hint.textContent = "Pas de souci, ce sera pour une prochaine fois 😊";   // clavier
+  });
+
+  /* ---------- Emojis : sprites pré-rendus, cache plafonné ---------- */
+  var EMOJIS = ["💪", "🏋️", "🏃", "🚴", "🥵", "💦", "🏆", "🥇", "🔥", "⚡", "🧘", "😎"];
+  var COLORS = ["#ff3b57", "#ffc247", "#ffffff", "#ff8a3d", "#ff3b9a", "#7a2cff"];
+  var spriteCache = {}, spriteCount = 0, MAX_SPRITES = 160;
+
+  function sprite(emoji, size) {
+    var s = Math.min(80, Math.max(16, Math.round(size / 8) * 8));   // 9 tailles possibles
+    var key = emoji + s;
+    if (!spriteCache[key]) {
+      if (spriteCount >= MAX_SPRITES) { spriteCache = {}; spriteCount = 0; }
+      var box = Math.ceil(s * 1.5);
+      var c = document.createElement("canvas");
+      c.width = c.height = box * DPR;
+      var g = c.getContext("2d");
+      g.scale(DPR, DPR);
+      g.font = s + "px serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(emoji, box / 2, box / 2);
+      spriteCache[key] = { c: c, box: box };
+      spriteCount++;
+    }
+    return spriteCache[key];
+  }
+  later(function () {                                  // pré-chauffe
+    for (var s = 16; s <= 80; s += 8) for (var e = 0; e < EMOJIS.length; e++) sprite(EMOJIS[e], s);
+  }, 300);
+
+  /* ---------- Canvas : redimensionnement non destructif ---------- */
+  var COL_W = 12, heights = [], pileW = 0, pileH = 0;
+  var cannonStarted = false, full = false;
+
+  function setSize(c, g, w, h) {
+    c.width = w * DPR; c.height = h * DPR;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  function resizeAll() {
+    var w = window.innerWidth, h = window.innerHeight;
+    setSize(canvas, ctx, w, h);          // ces deux calques sont redessinés à chaque frame
+    setSize(canvas2, ctx2, w, h);
+    if (cannonStarted) resizePile(w, h);
+  }
+  function resizePile(w, h) {
+    var snap = document.createElement("canvas");       // on garde le tas existant
+    snap.width = pile.width; snap.height = pile.height;
+    snap.getContext("2d").drawImage(pile, 0, 0);
+    var old = heights, k = h / pileH;
+    setSize(pile, pctx, w, h);
+    pctx.drawImage(snap, 0, 0, w, h);
+    var n = Math.ceil(w / COL_W) + 2;
+    heights = [];
+    for (var i = 0; i < n; i++) heights.push((old[Math.min(old.length - 1, Math.floor(i * old.length / n))] || 0) * k);
+    pileW = w; pileH = h;
+    if (!full) ensureLoop();
+  }
+  function resetPile() {
+    var w = window.innerWidth, h = window.innerHeight;
+    setSize(pile, pctx, w, h);
+    pileW = w; pileH = h; heights = [];
+    for (var i = 0; i < Math.ceil(w / COL_W) + 2; i++) heights.push(0);
+    full = false;
+  }
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resizeAll, 80);
+    if (!floating || done) return;
+    var r = no.getBoundingClientRect();
+    if (r.right > window.innerWidth || r.bottom > window.innerHeight) {
+      no.style.left = Math.max(12, window.innerWidth - no.offsetWidth - 12) + "px";
+      no.style.top = Math.max(12, window.innerHeight - no.offsetHeight - 12) + "px";
+    }
+  });
+  resizeAll();
+
+  /* ---------- Explosion : confettis + ondes de choc ---------- */
+  var particles = [], shocks = [], rainUntil = 0, running = false;
+
+  function spawn(x, y, vx, vy) {
+    var isEmoji = Math.random() < 0.6;
+    particles.push({
+      x: x, y: y, vx: vx, vy: vy,
+      rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3,
+      size: isEmoji ? 22 + Math.random() * 26 : 6 + Math.random() * 8,
+      emoji: isEmoji ? EMOJIS[Math.floor(Math.random() * EMOJIS.length)] : null,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)], life: 1
+    });
+  }
+  function burst(count) {
+    var cx = window.innerWidth / 2, cy = window.innerHeight * 0.45;
+    for (var i = 0; i < count; i++) {
+      var a = Math.random() * 6.28, s = 6 + Math.random() * 14;
+      spawn(cx, cy, Math.cos(a) * s, Math.sin(a) * s - 5);
+    }
+  }
+  function startStep() {
+    if (running) return;
+    running = true;
+    stepRaf = requestAnimationFrame(step);
+  }
+
+  function step() {
+    var now = Date.now(), w = window.innerWidth, h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    // Ondes de choc depuis le centre
+    for (var s = shocks.length - 1; s >= 0; s--) {
+      var age = (now - shocks[s]) / 1100;
+      if (age < 0) continue;
+      if (age >= 1) { shocks.splice(s, 1); continue; }
+      var e = 1 - Math.pow(1 - age, 3);
+      ctx.save();
+      ctx.globalAlpha = (1 - age) * 0.9;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1 + 7 * (1 - age);
+      ctx.beginPath();
+      ctx.arc(w / 2, h * 0.45, e * Math.max(w, h) * 0.75, 0, 6.283);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (now < rainUntil && !reduceMotion) {
+      for (var k = 0; k < 2; k++) spawn(Math.random() * w, -30, (Math.random() - 0.5) * 2, 2 + Math.random() * 3);
+    }
+
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.vy += 0.28; p.vx *= 0.992; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      if (p.y > h * 0.7) p.life -= 0.02;
+      if (p.life <= 0 || p.y > h + 60) { particles.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      if (p.emoji) {
+        var sp = sprite(p.emoji, p.size);
+        ctx.drawImage(sp.c, -sp.box / 2, -sp.box / 2, sp.box, sp.box);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      }
+      ctx.restore();
+    }
+
+    if (particles.length > 0 || shocks.length > 0 || now < rainUntil) {
+      stepRaf = requestAnimationFrame(step);
+    } else {
+      running = false;
+      ctx.clearRect(0, 0, w, h);
+      startCannon();
+    }
+  }
+
+  /* ---------- Les 3 canons et la neige d’emojis ---------- */
+  var CANNONS = [
+    { x: 0.17, center: 18,  amp: 22, speed: 0.00062, phase: 0 },
+    { x: 0.50, center: 0,   amp: 34, speed: 0.00050, phase: 2.1 },
+    { x: 0.83, center: -18, amp: 22, speed: 0.00058, phase: 4.2 }
+  ];
+  var BARREL_LEN = 90, PIVOT_FROM_BOTTOM = 28, GRAVITY = 0.25, FILL_TARGET = 0.5;
+  var SHOT_EVERY = reduceMotion ? 120 : 45;
+  var PER_SHOT = reduceMotion ? 1 : 2;
+  var MAX_FLYING = reduceMotion ? 60 : 260;
+  var MAX_DURATION = 12000;                            // limite de durée du tir (ms)
+
+  var looping = false, shots = [], recoils = [0, 0, 0], lastShots = [0, 0, 0];
+  var lastCheck = 0, loopStart = 0;
+
+  function startCannon() {
+    if (cannonStarted) return;
+    cannonStarted = true;
+    resetPile();
+    cannonEls.forEach(function (el, i) { later(function () { el.classList.add("up"); }, i * 250); });
+    later(ensureLoop, 900);
+  }
+  function ensureLoop() {
+    if (looping) return;
+    looping = true;
+    cannonRaf = requestAnimationFrame(cannonLoop);
+  }
+
+  function land(p, h) {
+    var col = Math.max(0, Math.min(heights.length - 1, Math.floor(p.x / COL_W)));
+    for (var n = Math.max(0, col - 8); n <= Math.min(heights.length - 1, col + 8); n++) {
+      if (heights[n] < heights[col]) col = n;
+    }
+    if (heights[col] >= h * FILL_TARGET - p.size * 0.5) return;
+
+    var sp = sprite(p.emoji, p.size);
+    pctx.save();
+    pctx.globalAlpha = 0.85;
+    pctx.translate((col + 0.5) * COL_W, h - heights[col] - p.size * 0.35);
+    pctx.rotate((Math.random() - 0.5) * 0.8);
+    pctx.drawImage(sp.c, -sp.box / 2, -sp.box / 2, sp.box, sp.box);
+    pctx.restore();
+
+    var top = heights[col] + p.size * 0.45;
+    var r = Math.ceil(p.size / 2 / COL_W);
+    for (var k = -r; k <= r; k++) {
+      var c = col + k;
+      if (c < 0 || c >= heights.length) continue;
+      var t = Math.min(top - Math.abs(k) * COL_W * 0.5, h * FILL_TARGET);
+      if (t > heights[c]) heights[c] = t;
+    }
+  }
+
+  function cannonLoop(t) {
+    var w = window.innerWidth, h = window.innerHeight;
+    var baseSize = Math.max(26, Math.min(60, Math.sqrt(w * h) / 22));
+    if (!loopStart) loopStart = t;
+    if (t - loopStart > MAX_DURATION) full = true;     // on arrête de tirer, les derniers emojis retombent
+
+    for (var i = 0; i < CANNONS.length; i++) {
+      var cfg = CANNONS[i];
+      var angle = cfg.center + (reduceMotion ? 0 : Math.sin(t * cfg.speed + cfg.phase) * cfg.amp);
+      recoils[i] = Math.max(0, recoils[i] - 0.8);
+      barrelEls[i].style.transform = "rotate(" + angle + "deg) translateY(" + recoils[i] + "px)";
+
+      if (!full && t - lastShots[i] >= SHOT_EVERY - 2 && shots.length < MAX_FLYING) {
+        lastShots[i] = t; recoils[i] = 8;
+        for (var n = 0; n < PER_SHOT; n++) {
+          var rad = (angle + (Math.random() - 0.5) * 14) * Math.PI / 180;
+          var speed = Math.sqrt(2 * GRAVITY * h * (0.55 + Math.random() * 0.4));
+          shots.push({
+            x: w * cfg.x + Math.sin(rad) * BARREL_LEN,
+            y: h - PIVOT_FROM_BOTTOM - Math.cos(rad) * BARREL_LEN,
+            vx: Math.sin(rad) * speed, vy: -Math.cos(rad) * speed,
+            rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.2,
+            size: baseSize * (0.7 + Math.random() * 0.6),
+            emoji: EMOJIS[Math.floor(Math.random() * EMOJIS.length)]
+          });
+        }
+      }
+    }
+
+    ctx2.clearRect(0, 0, w, h);                        // le tas vit dans son propre canvas
+    for (var j = shots.length - 1; j >= 0; j--) {
+      var p = shots[j];
+      p.vy += GRAVITY; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      if (p.x < -60 || p.x > w + 60 || p.y > h + 60) { shots.splice(j, 1); continue; }
+      if (p.vy > 0) {
+        var col = Math.max(0, Math.min(heights.length - 1, Math.floor(p.x / COL_W)));
+        if (p.y + p.size * 0.35 >= h - heights[col]) { land(p, h); shots.splice(j, 1); continue; }
+      }
+      var sp = sprite(p.emoji, p.size);
+      ctx2.save();
+      ctx2.globalAlpha = 0.85;
+      ctx2.translate(p.x, p.y);
+      ctx2.rotate(p.rot);
+      ctx2.drawImage(sp.c, -sp.box / 2, -sp.box / 2, sp.box, sp.box);
+      ctx2.restore();
+    }
+
+    if (!full && t - lastCheck > 500) {
+      lastCheck = t;
+      var sum = 0;
+      for (var m = 0; m < heights.length; m++) sum += heights[m];
+      if (sum / heights.length >= h * FILL_TARGET * 0.92) full = true;
+    }
+
+    if (full && shots.length === 0) { looping = false; return; }
+    cannonRaf = requestAnimationFrame(cannonLoop);
+  }
+
+  /* ---------- Titre tapé à la machine (sans setInterval) ---------- */
+  function typeTitle(text) {
+    var chars = Array.from(text), i = 0;
+    title.setAttribute("aria-label", text);
+    title.textContent = "";
+    (function tick() {
+      i++;
+      title.textContent = chars.slice(0, i).join("");
+      if (i < chars.length) { later(tick, 90); return; }
+      later(function () { after.classList.add("show"); restart.classList.add("show"); }, 400);
+    })();
+  }
+
+  /* ---------- OUI ---------- */
+  yes.addEventListener("click", function () {
+    if (done) return;
+    done = true;
+    yes.classList.add("pop");
+    no.classList.add("gone");
+
+    later(function () {
+      document.body.classList.add("win");
+      typeTitle("🔥 C’EST PARTIIII ! 🔥");
+      flash.classList.add("go");
+      var t0 = Date.now();
+      if (!reduceMotion) shocks.push(t0, t0 + 150, t0 + 300);
+      burst(reduceMotion ? 30 : 140);
+      rainUntil = Date.now() + (reduceMotion ? 0 : 4500);
+      startStep();
+      later(function () { document.body.classList.add("win2"); }, reduceMotion ? 0 : 3500);
+      if (!reduceMotion) {
+        later(function () { burst(70); }, 900);
+        later(function () { burst(70); }, 1800);
+      }
+    }, 350);
+  });
+
+  /* ---------- Recommencer ---------- */
+  function reset() {
+    clearTimers();
+    cancelAnimationFrame(stepRaf);
+    cancelAnimationFrame(cannonRaf);
+    running = false; looping = false; cannonStarted = false; full = false;
+    particles = []; shots = []; shocks = []; rainUntil = 0;
+    recoils = [0, 0, 0]; lastShots = [0, 0, 0]; lastCheck = 0; loopStart = 0;
+
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    ctx2.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    pctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    cannonEls.forEach(function (el) { el.classList.remove("up"); });
+    barrelEls.forEach(function (b) { b.style.transform = ""; });
+
+    document.body.classList.remove("win", "win2");
+    flash.classList.remove("go");
+    yes.classList.remove("pop");
+    no.classList.remove("gone");
+    no.style.cssText = "";
+    spacer.style.cssText = "";
+    floating = false; scale = 1; lastFlee = 0; done = false;
+
+    hint.textContent = "";
+    title.textContent = "";
+    after.classList.remove("show");
+    restart.classList.remove("show");
+    yes.focus();
+  }
+  restart.addEventListener("click", reset);
+})();
+</script>
+</body>
+</html>
